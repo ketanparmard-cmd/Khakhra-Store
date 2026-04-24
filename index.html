@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Portal - Khakhra</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap');
+        :root { --primary: #ff4757; --secondary: #2ed573; --dark: #1e272e; --light-bg: #f1f2f6; --shadow: 0 4px 15px rgba(0,0,0,0.05); --warning: #ffa502;}
+        body { font-family: 'Outfit', sans-serif; background-color: var(--light-bg); margin: 0; }
+        
+        /* પરફેક્ટ હેડર ડીઝાઇન - બોક્સને અથડાતું રોકવા માટે સ્પેસિંગ સેટ કર્યું */
+        .header-wrapper { background: linear-gradient(135deg, #2f3542 0%, #1e272e 100%); padding: 20px 20px 70px; text-align: center; color: white; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; position:relative;}
+        .header-wrapper h1 { margin:0; font-size: 20px; display:flex; align-items:center; justify-content:center; gap:8px; }
+        .sync-status { position: absolute; top: 15px; right: 20px; background: rgba(0,0,0,0.3); padding: 5px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; display: flex; align-items: center; gap: 4px;}
+        
+        /* બોક્સને એકદમ યોગ્ય જગ્યાએ સેટ કર્યા */
+        .container { max-width: 1100px; margin: -40px auto 0; padding: 0 15px 40px; position: relative; z-index: 10; }
+        
+        .nav-tabs { display: flex; background: white; padding: 6px; border-radius: 15px; margin-bottom: 20px; box-shadow: var(--shadow); position: sticky; top: 10px; z-index: 1000; overflow-x: auto; white-space: nowrap;}
+        .tab-btn { flex: 1; padding: 10px 15px; border: none; background: none; cursor: pointer; border-radius: 10px; font-weight: 600; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; color: #747d8c; position: relative; transition: 0.3s;}
+        .tab-btn.active { background: var(--dark); color: white; }
+        .notification-badge { background: var(--primary); color: white; font-size: 10px; padding: 2px 6px; border-radius: 10px; position: absolute; top: -6px; right: 0px; display: none; border: 2px solid white;}
+        
+        .tab-content { display: none; animation: fadeIn 0.3s; }
+        .tab-content.active { display: block !important; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px);} to { opacity: 1; transform: translateY(0);} }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 15px; border-radius: 15px; box-shadow: var(--shadow); text-align: center; }
+        .stat-label { font-size: 11px; color: #747d8c; text-transform: uppercase; font-weight: 600; }
+        .stat-figure { font-size: 22px; font-weight: 700; margin-top: 5px; display: block; color: var(--dark);}
+        
+        .table-container { background: white; padding: 20px; border-radius: 15px; box-shadow: var(--shadow); margin-top: 20px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th { text-align: left; padding: 10px; color: #747d8c; border-bottom: 2px solid #f1f2f6; font-size: 12px; text-transform: uppercase;}
+        td { padding: 10px; border-bottom: 1px solid #f1f2f6; vertical-align: middle; font-size: 13px;}
+        .btn-action { padding: 6px 10px; border: none; border-radius: 6px; color: white; cursor: pointer; font-weight: bold; margin-bottom: 5px; width: 100%; font-size: 12px;}
+        .btn-approve { background: var(--secondary); }
+        .btn-reject { background: var(--primary); }
+        
+        .glass-card { background: white; padding: 20px; border-radius: 15px; box-shadow: var(--shadow); margin-bottom: 20px;}
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .full-width { grid-column: span 2; }
+        input, select { width: 100%; padding: 10px; border: 2px solid #f1f2f6; border-radius: 8px; font-family: inherit; box-sizing: border-box; font-size: 14px; outline: none;}
+        input:focus, select:focus { border-color: var(--secondary); background: white; }
+        .save-btn { grid-column: span 2; padding: 14px; border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; background: var(--primary); width: 100%; margin-top: 5px; font-size: 15px;}
+        .badge { padding: 4px 10px; border-radius: 6px; font-size: 10px; font-weight: 600; text-transform: uppercase;}
+        .badge-buy { background: #ffe3e3; color: var(--primary); }
+        .badge-sell { background: #e3fcef; color: var(--secondary); }
+        label { font-size: 13px; font-weight: 600; color: #747d8c; margin-bottom: 4px; display: block;}
+        
+        .breakdown-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; border-bottom: 1px dashed #eee; align-items: center;}
+        .breakdown-row:last-child { border-bottom: none; }
+        .breakdown-label { color: #2f3542; font-weight: 600; }
+        .delete-btn { background: #ffeded; border: none; color: var(--primary); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 6px; border-radius: 6px; transition: 0.3s;}
+        .delete-btn:hover { background: var(--primary); color: white; }
+        .date-filter-box { background: #fff3e0; padding: 12px; border-radius: 10px; border: 1px solid #ffeaa7; margin-bottom: 15px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;}
+        .btn-clear { background: var(--primary); color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; font-size: 13px;}
+        .qty-summary { color: var(--dark); font-size: 13px; margin: 4px 0 12px 15px; font-weight: 600;}
+        .qty-summary span { color: var(--secondary); font-size: 14px;}
+        .item-meta { font-size: 11px; color: #747d8c; margin-top: 2px; display: block; }
+        .table-scroll-wrapper { max-height: 350px; overflow-y: auto; border: 1px solid #f1f2f6; border-radius: 8px;}
+        .table-scroll-wrapper thead th { position: sticky; top: 0; background: white; z-index: 10; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    </style>
+</head>
+<body>
+
+<div class="header-wrapper">
+    <h1><span class="material-icons" style="font-size:24px;">admin_panel_settings</span> Admin Dashboard</h1>
+    <div id="syncIndicator" class="sync-status"><span class="material-icons" style="font-size:14px;">cloud_sync</span> <span id="syncText">Cloud Sync: Active</span></div>
+</div>
+
+<div class="container">
+    <div id="dashboard-summary" class="stats-grid">
+        <div class="stat-card" style="border-bottom: 4px solid var(--accent);"><span class="stat-label">Stock Value</span><span id="stockValue" class="stat-figure">₹0</span></div>
+        <div class="stat-card" style="border-bottom: 4px solid var(--secondary);"><span class="stat-label">Net Profit</span><span id="yrProfit" class="stat-figure" style="color:var(--secondary)">₹0</span></div>
+        <div class="stat-card" style="border-bottom: 4px solid var(--primary);"><span class="stat-label">Total Outflow (Purchase + Exp.)</span><span id="dispPurchases" class="stat-figure" style="color:var(--primary)">₹0</span></div>
+        <div class="stat-card" style="border-bottom: 4px solid var(--dark);"><span class="stat-label">Total Inflow (Sales)</span><span id="dispSales" class="stat-figure">₹0</span></div>
+    </div>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab(event, 'tab-main')"><span class="material-icons" style="font-size:18px;">home</span> Dash</button>
+        <button class="tab-btn" onclick="switchTab(event, 'tab-orders')"><span class="material-icons" style="font-size:18px;">local_shipping</span> Orders <span id="orderBadge" class="notification-badge">0</span></button>
+        <button class="tab-btn" onclick="switchTab(event, 'tab-entry')"><span class="material-icons" style="font-size:18px;">edit_note</span> Entry</button>
+        <button class="tab-btn" onclick="switchTab(event, 'tab-expense')"><span class="material-icons" style="font-size:18px;">receipt_long</span> Expenses</button>
+        <button class="tab-btn" onclick="switchTab(event, 'tab-reports')"><span class="material-icons" style="font-size:18px;">bar_chart</span> Reports</button>
+        <button class="tab-btn" onclick="switchTab(event, 'tab-stock')"><span class="material-icons" style="font-size:18px;">inventory</span> Stock</button>
+    </div>
+
+    <div id="tab-main" class="tab-content active">
+        <div class="glass-card" style="border-left: 6px solid #f39c12;">
+            <h3 style="margin-top:0; color: var(--dark); display: flex; align-items: center; gap: 8px;"><span class="material-icons">filter_alt</span> Smart Filter</h3>
+            <div class="date-filter-box">
+                <input type="date" id="filterDate" onchange="filterData()" style="max-width: 150px; margin: 0;" title="Select Date">
+                <input type="text" id="filterParty" onkeyup="filterData()" placeholder="🔍 Search Customer Name..." style="flex: 1; min-width: 180px; margin: 0;">
+                <button class="btn-clear" onclick="clearFilters()">Clear</button>
+            </div>
+            <div class="breakdown-row" style="border-bottom: none; padding-bottom: 0;"><span class="breakdown-label">📥 Filtered Purchase:</span><b id="dailyPurchase" style="color: var(--primary); font-size: 16px;">₹0</b></div>
+            <div id="dailyPurchaseDetails"></div><div style="border-bottom: 1px dashed #eee; margin-bottom: 8px;"></div>
+            <div class="breakdown-row" style="border-bottom: none; padding-bottom: 0;"><span class="breakdown-label">💸 Filtered Expense:</span><b id="dailyExpense" style="color: var(--primary); font-size: 16px;">₹0</b></div>
+            <div id="dailyExpenseDetails"></div><div style="border-bottom: 1px dashed #eee; margin-bottom: 8px;"></div>
+            <div class="breakdown-row" style="border-bottom: none; padding-bottom: 0;"><span class="breakdown-label">📤 Filtered Sales:</span><b id="dailySales" style="color: var(--secondary); font-size: 16px;">₹0</b></div>
+            <div id="dailySalesDetails"></div>
+        </div>
+
+        <div class="table-container">
+            <h3 style="display:flex; justify-content:space-between; align-items:center; margin-top:0;"><span><span class="material-icons" style="vertical-align:bottom; font-size: 18px;">list_alt</span> Filtered Product Activity</span></h3>
+            <div class="table-scroll-wrapper">
+                <table>
+                    <thead><tr><th>Date</th><th>Type</th><th>Party</th><th>Item Details</th><th>Total</th><th style="text-align:center;">Action</th></tr></thead>
+                    <tbody id="bodyLogs"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-orders" class="tab-content">
+        <div class="table-container">
+            <h3 style="color:var(--warning); display: flex; align-items: center; gap: 8px; margin-top:0;"><span class="material-icons">pending_actions</span> New Pending Orders</h3>
+            <table><thead><tr><th>Date</th><th>Customer Info</th><th>Items</th><th>Total Bill</th><th>Action</th></tr></thead><tbody id="pendingOrdersBody"></tbody></table>
+        </div>
+    </div>
+
+    <div id="tab-entry" class="tab-content">
+        <div class="glass-card">
+            <h2 style="margin-top:0;">Manual Transaction</h2>
+            <div class="form-grid">
+                <div class="full-width"><label>Type</label><select id="mType" onchange="updateEntryMode()"><option value="PURCHASE">📥 Purchase Stock</option><option value="SALE">📤 Sell Product</option></select></div>
+                <div><label>Date</label><input type="date" id="mDate"></div>
+                <div><label id="lblParty">Party Name</label><input type="text" id="mParty" placeholder="Enter Name"></div>
+                <div><label>Item</label>
+                    <select id="mItem">
+                        <option value="Plain">Methi Khakhra</option>
+                        <option value="Masala">Masala Khakhra</option>
+                        <option value="Jeera">Jeera Khakhra</option>
+                        <option value="Farali">Farali Khakhra</option>
+                        <option value="Bajri">Bajri Khakhra</option>
+                    </select>
+                </div>
+                <div><label>Qty (kg)</label><input type="number" id="mQty" step="0.1" placeholder="e.g. 1 or 0.5"></div>
+                <div><label>Rate (₹/kg)</label><input type="number" id="mPrice" placeholder="0"></div>
+                <div id="divTrans"><label>Transport (₹)</label><input type="number" id="mTrans" value="0"></div>
+                <button id="btnSave" class="save-btn" onclick="saveData()"><span class="material-icons" style="vertical-align:middle; font-size:18px;">save</span> Record Entry</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-expense" class="tab-content">
+        <div class="glass-card">
+            <h2 style="margin-top:0; color:var(--primary);">Add Extra Expense</h2>
+            <div class="form-grid">
+                <div><label>Date</label><input type="date" id="eDate"></div>
+                <div>
+                    <label>Expense Category</label>
+                    <select id="eCategory"><option value="Fuel Charge">⛽ Fuel Charge</option><option value="Toll Tax">🛣️ Toll Tax</option><option value="Passenger">👨‍👩‍👦 Passenger</option><option value="Other">📝 Other / Misc</option></select>
+                </div>
+                <div><label>Amount (₹)</label><input type="number" id="eAmount" placeholder="Enter Amount"></div>
+                <div><label>Remark / Note</label><input type="text" id="eRemark" placeholder="Details (Optional)"></div>
+                <button class="save-btn" onclick="saveExpense()" style="background:#e67e22;"><span class="material-icons" style="vertical-align:middle; font-size:18px;">payments</span> Record Expense</button>
+            </div>
+        </div>
+        <div class="table-container" style="border-top: 5px solid #e67e22;">
+            <h3 style="margin-top:0;">📅 Date-wise Expense Summary</h3>
+            <table><thead><tr><th>Date</th><th>Fuel (₹)</th><th>Toll (₹)</th><th>Passenger (₹)</th><th>Other (₹)</th><th>Daily Total (₹)</th></tr></thead><tbody id="dailyExpenseBody"></tbody></table>
+        </div>
+        <div class="table-container">
+            <h3 style="margin-top:0;">📝 Detailed Expense History</h3>
+            <table><thead><tr><th>Date</th><th>Category</th><th>Remark</th><th>Amount</th><th>Action</th></tr></thead><tbody id="expenseBody"></tbody></table>
+        </div>
+    </div>
+
+    <div id="tab-reports" class="tab-content">
+        <div class="table-container" style="border-top: 5px solid var(--primary);">
+            <h3 style="margin-top:0;">📥 Date-wise Purchase Summary</h3>
+            <table><thead><tr><th>Date</th><th>Methi</th><th>Masala</th><th>Jeera</th><th>Farali</th><th>Bajri</th><th>Transport (₹)</th><th>Daily Total (₹)</th></tr></thead><tbody id="reportPurchaseBody"></tbody></table>
+        </div>
+        <div class="table-container" style="border-top: 5px solid var(--secondary);">
+            <h3 style="margin-top:0;">📤 Date-wise Sales Summary</h3>
+            <table><thead><tr><th>Date</th><th>Methi</th><th>Masala</th><th>Jeera</th><th>Farali</th><th>Bajri</th><th>Daily Total (₹)</th></tr></thead><tbody id="reportSalesBody"></tbody></table>
+        </div>
+        <div class="table-container" style="border-top: 5px solid var(--dark);">
+            <h3 style="margin-top:0;">🧑‍🤝‍🧑 Party-wise Summary</h3>
+            <table><thead><tr><th>Party / Customer Name</th><th>Total Purchase / Expense (₹)</th><th>Total Sales Qty (📦)</th><th>Total Sales Amount (₹)</th></tr></thead><tbody id="reportPartyBody"></tbody></table>
+        </div>
+    </div>
+
+    <div id="tab-stock" class="tab-content">
+        <div class="table-container">
+            <h3 style="margin-top:0;">Current Inventory (Low Stock Alert)</h3>
+            <table><thead><tr><th>Item</th><th>In</th><th>Out</th><th>Available</th><th>Value</th></tr></thead><tbody id="bodyStock"></tbody></table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // YOUR LIVE APP SCRIPT URL HERE
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw9yqF364w2Wtho74oER-5Wj_kEySrD1TuIQl8ti1U5OEXbMbDtGTKHr-MoWBxGk4Xlbg/exec";
+
+    let db = JSON.parse(localStorage.getItem('KhakhraUltimateDB')) || [];
+    let ordersDB = JSON.parse(localStorage.getItem('KhakhraPendingOrders')) || [];
+    let expDB = JSON.parse(localStorage.getItem('KhakhraExpensesDB')) || [];
+    const pNames = { "Plain": "Methi", "Masala": "Masala", "Jeera": "Jeera", "Farali": "Farali", "Bajri": "Bajri" };
+
+    window.onload = async () => { 
+        let today = new Date().toISOString().split('T')[0];
+        document.getElementById('mDate').value = today; 
+        document.getElementById('eDate').value = today; 
+        
+        refreshUI();
+
+        document.getElementById('syncText').innerText = "Downloading...";
+        try {
+            let res = await fetch(SCRIPT_URL);
+            let data = await res.json();
+            db = data.db || [];
+            ordersDB = data.orders || [];
+            expDB = data.expenses || [];
+            
+            localStorage.setItem('KhakhraUltimateDB', JSON.stringify(db));
+            localStorage.setItem('KhakhraPendingOrders', JSON.stringify(ordersDB));
+            localStorage.setItem('KhakhraExpensesDB', JSON.stringify(expDB));
+            
+            refreshUI();
+            document.getElementById('syncText').innerText = "Cloud Sync: Active";
+        } catch(e) {
+            console.log("Cloud fetch failed", e);
+            document.getElementById('syncText').innerText = "Offline Mode";
+            document.getElementById('syncIndicator').style.background = "#e74c3c";
+        }
+    };
+
+    async function syncToCloud() {
+        document.getElementById('syncText').innerText = "Saving...";
+        document.getElementById('syncIndicator').style.background = "#ffa502";
+        try {
+            await fetch(SCRIPT_URL, {
+                method: "POST",
+                body: JSON.stringify({ action: "SYNC_ALL", db: db, orders: ordersDB, expenses: expDB })
+            });
+            document.getElementById('syncText').innerText = "Cloud Sync: Active";
+            document.getElementById('syncIndicator').style.background = "rgba(0,0,0,0.3)";
+        } catch(e) {
+            document.getElementById('syncText').innerText = "Sync Failed";
+            document.getElementById('syncIndicator').style.background = "#e74c3c";
+        }
+    }
+
+    function switchTab(event, tabId) {
+        document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.getElementById(tabId).classList.add("active");
+        event.currentTarget.classList.add("active");
+        document.getElementById('dashboard-summary').style.display = (tabId === 'tab-main' || tabId === 'tab-reports') ? 'grid' : 'none';
+    }
+
+    function clearFilters() {
+        document.getElementById('filterDate').value = "";
+        document.getElementById('filterParty').value = "";
+        filterData();
+    }
+
+    function formatW(qty) {
+        if (!qty || qty === 0) return '-';
+        return qty < 1 ? (qty * 1000) + "gm" : parseFloat(qty.toFixed(2)) + "kg";
+    }
+
+    function filterData() {
+        const filterDate = document.getElementById('filterDate').value;
+        const filterParty = document.getElementById('filterParty').value.toLowerCase().trim();
+
+        let dayPurchase = 0, daySales = 0, dayExpense = 0;
+        let dayPurchaseQty = 0, daySalesQty = 0;
+        let eDetails = "<ul class='detail-list' style='margin: 5px 0 12px 0; padding-left: 20px; color: #576574; font-size: 13px;'>";
+        let pCount = 0, sCount = 0, eCount = 0;
+
+        const logBody = document.getElementById('bodyLogs'); 
+        logBody.innerHTML = "";
+
+        const sortedDb = [...db].sort((a,b) => new Date(b.date) - new Date(a.date));
+
+        sortedDb.forEach(e => {
+            let rowTotal = (e.qty * e.rate) + (e.type === 'PURCHASE' ? e.trans : 0);
+            let wStr = e.qty < 1 ? (e.qty * 1000) + "gm" : e.qty + "kg";
+            
+            let showRow = true;
+            if(filterDate && e.date !== filterDate) showRow = false;
+            if(filterParty && (!e.party || !e.party.toLowerCase().includes(filterParty))) showRow = false;
+
+            if(showRow) {
+                let transMeta = e.type === 'PURCHASE' && e.trans > 0 ? ` (+₹${e.trans} Trans)` : "";
+                logBody.innerHTML += `<tr>
+                    <td><b>${e.date}</b></td>
+                    <td><span class="badge ${e.type === 'PURCHASE' ? 'badge-buy' : 'badge-sell'}">${e.type}</span></td>
+                    <td><b>${e.party || "-"}</b></td>
+                    <td><b>${pNames[e.item]}</b><span class="item-meta">${wStr} @ ₹${e.rate}/kg ${transMeta}</span></td>
+                    <td style="font-weight:bold; color: ${e.type === 'PURCHASE' ? 'var(--primary)' : 'var(--secondary)'}">₹${rowTotal.toFixed(0)}</td>
+                    <td style="text-align:center;"><button class="delete-btn" onclick="deleteTransaction('${e.id}')" title="Delete Transaction"><span class="material-icons" style="font-size:16px;">delete</span></button></td>
+                </tr>`;
+
+                if(e.type === 'PURCHASE') { dayPurchase += rowTotal; dayPurchaseQty += e.qty; pCount++; } 
+                else if(e.type === 'SALE') { daySales += (e.qty * e.rate); daySalesQty += e.qty; sCount++; }
+            }
+        });
+
+        if(logBody.innerHTML === "") { logBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 20px; color:#747d8c;">No transactions found.</td></tr>`; }
+
+        expDB.forEach(ex => {
+            let showExp = true;
+            if(filterDate && ex.date !== filterDate) showExp = false;
+            if(filterParty) showExp = false; 
+
+            if(showExp) {
+                dayExpense += ex.amount;
+                eDetails += `<li>${ex.category} - ${ex.remark} | <b>₹${ex.amount}</b></li>`;
+                eCount++;
+            }
+        });
+
+        let pDetailsText = "", sDetailsText = "";
+        if(!filterDate && !filterParty) {
+            pDetailsText = eDetails = sDetailsText = "<div style='color:#999; font-size:12px; margin: 5px 0 10px 15px;'>Showing All-time totals.</div>";
+        } else {
+            eDetails += "</ul>";
+            if(pCount === 0) pDetailsText = "<div style='color:#999; font-size:12px; margin: 5px 0 10px 15px;'>No Purchase entry.</div>";
+            else pDetailsText = `<div class='qty-summary'>📦 Total Filtered Purchase Weight: <span style='color:var(--primary);'>${formatW(dayPurchaseQty)}</span></div>`;
+
+            if(eCount === 0) eDetails = "<div style='color:#999; font-size:12px; margin: 5px 0 10px 15px;'>No Expense entry.</div>";
+            
+            if(sCount === 0) sDetailsText = "<div style='color:#999; font-size:12px; margin: 5px 0 10px 15px;'>No Sales entry.</div>";
+            else sDetailsText = `<div class='qty-summary'>📦 Total Filtered Sales Weight: <span>${formatW(daySalesQty)}</span></div>`;
+        }
+
+        document.getElementById('dailyPurchase').innerText = "₹" + dayPurchase.toFixed(0);
+        document.getElementById('dailyPurchaseDetails').innerHTML = pDetailsText;
+        document.getElementById('dailyExpense').innerText = "₹" + dayExpense.toFixed(0);
+        document.getElementById('dailyExpenseDetails').innerHTML = eDetails;
+        document.getElementById('dailySales').innerText = "₹" + daySales.toFixed(0);
+        document.getElementById('dailySalesDetails').innerHTML = sDetailsText;
+    }
+
+    function deleteTransaction(id) {
+        if(!confirm("Are you sure you want to delete this transaction?")) return;
+        const index = db.findIndex(e => e.id === id);
+        if (index > -1) {
+            db.splice(index, 1);
+            localStorage.setItem('KhakhraUltimateDB', JSON.stringify(db));
+            refreshUI();
+            syncToCloud(); 
+        }
+    }
+
+    function renderPendingOrders() {
+        const tbody = document.getElementById('pendingOrdersBody');
+        const badge = document.getElementById('orderBadge');
+        tbody.innerHTML = "";
+        
+        let pendingOrders = ordersDB.filter(o => o.status === 'Pending');
+        
+        if(pendingOrders.length > 0) { badge.style.display = "inline-block"; badge.innerText = pendingOrders.length; } 
+        else { badge.style.display = "none"; tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; padding:20px; color:#747d8c;'>No pending orders currently.</td></tr>"; }
+
+        pendingOrders.sort((a,b) => new Date(b.date) - new Date(a.date) || b.id - a.id).forEach(order => {
+            let itemsHtml = "<ul style='margin:0; padding-left:15px; font-size:12px;'>";
+            let total = 0;
+            order.items.forEach(it => { 
+                let weightStr = it.qty < 1 ? (it.qty * 1000) + "gm" : it.qty + "kg";
+                itemsHtml += `<li>${pNames[it.item]} - ${weightStr}</li>`; 
+                total += (it.qty * it.rate); 
+            });
+            itemsHtml += `</ul><div style='color:var(--warning); font-size:11px; margin-top:5px;'>Note: ${order.remarks}</div>`;
+            
+            let mapLink = order.mapLink;
+            if(mapLink && mapLink.includes("1{lat}")) { mapLink = "#"; }
+            let mapBtn = mapLink && mapLink !== "#" ? `<br><a href="${mapLink}" target="_blank" style="color:#3498db; font-size:11px; font-weight:bold; text-decoration:none;">📍 View Map</a>` : "";
+
+            tbody.innerHTML += `<tr>
+                <td>${order.date}</td>
+                <td><b>${order.name}</b><br>📞 ${order.phone}<br><span style="font-size:11px;">${order.address}</span>${mapBtn}</td>
+                <td>${itemsHtml}</td>
+                <td style="font-weight:bold; color:var(--secondary); font-size:16px;">₹${total}</td>
+                <td>
+                    <button class="btn-action btn-approve" onclick="approveOrder(${order.id})">Approve & Save</button>
+                    <button class="btn-action btn-reject" onclick="rejectOrder(${order.id})">Reject</button>
+                </td>
+            </tr>`;
+        });
+    }
+
+    function approveOrder(id) {
+        if(!confirm("Approve this order to Sales?")) return;
+        const idx = ordersDB.findIndex(o => o.id === id);
+        
+        ordersDB[idx].items.forEach(it => {
+            db.push({ 
+                id: Date.now().toString() + Math.random().toString(36).substr(2, 5), 
+                date: ordersDB[idx].date, type: 'SALE', item: it.item, qty: it.qty, rate: it.rate, trans: 0, party: ordersDB[idx].name 
+            });
+        });
+        
+        ordersDB[idx].status = 'Completed';
+        localStorage.setItem('KhakhraUltimateDB', JSON.stringify(db));
+        localStorage.setItem('KhakhraPendingOrders', JSON.stringify(ordersDB));
+        refreshUI();
+        syncToCloud(); 
+    }
+
+    function rejectOrder(id) {
+        if(!confirm("Reject and Cancel this order?")) return;
+        const idx = ordersDB.findIndex(o => o.id === id);
+        ordersDB[idx].status = 'Rejected';
+        localStorage.setItem('KhakhraPendingOrders', JSON.stringify(ordersDB));
+        refreshUI();
+        syncToCloud();
+    }
+
+    function updateEntryMode() {
+        const isPurchase = document.getElementById('mType').value === 'PURCHASE';
+        document.getElementById('divTrans').style.display = isPurchase ? "block" : "none";
+        document.getElementById('btnSave').style.background = isPurchase ? "var(--primary)" : "var(--secondary)";
+    }
+
+    function saveData() {
+        const type = document.getElementById('mType').value;
+        const date = document.getElementById('mDate').value;
+        const party = document.getElementById('mParty').value || "General";
+        const item = document.getElementById('mItem').value;
+        const qty = parseFloat(document.getElementById('mQty').value) || 0;
+        const rate = parseFloat(document.getElementById('mPrice').value) || 0;
+        const trans = type === 'PURCHASE' ? parseFloat(document.getElementById('mTrans').value) || 0 : 0;
+        
+        if(!date || qty <= 0) return alert("Please fill required data");
+        
+        db.push({ id: Date.now().toString() + Math.random().toString(36).substr(2, 5), date, type, item, qty, rate, trans, party });
+        localStorage.setItem('KhakhraUltimateDB', JSON.stringify(db));
+        document.getElementById('mQty').value = ""; 
+        refreshUI();
+        syncToCloud(); 
+        alert("Transaction Recorded!");
+    }
+
+    function saveExpense() {
+        const date = document.getElementById('eDate').value;
+        const category = document.getElementById('eCategory').value;
+        const amount = parseFloat(document.getElementById('eAmount').value) || 0;
+        const remark = document.getElementById('eRemark').value || "-";
+        
+        if(!date || amount <= 0) return alert("Please enter a valid amount and date.");
+        
+        expDB.push({ id: Date.now(), date, category, amount, remark });
+        localStorage.setItem('KhakhraExpensesDB', JSON.stringify(expDB));
+        
+        document.getElementById('eAmount').value = "";
+        document.getElementById('eRemark').value = "";
+        refreshUI();
+        syncToCloud(); 
+        alert("Expense Recorded!");
+    }
+
+    function deleteExpense(id) {
+        if(!confirm("Are you sure you want to delete this expense entry?")) return;
+        const index = expDB.findIndex(ex => ex.id === id);
+        if (index > -1) {
+            expDB.splice(index, 1);
+            localStorage.setItem('KhakhraExpensesDB', JSON.stringify(expDB));
+            refreshUI();
+            syncToCloud();
+        }
+    }
+
+    function refreshUI() {
+        renderPendingOrders();
+        
+        let stock = { "Plain": { in:0, out:0, cost:0 }, "Masala": { in:0, out:0, cost:0 }, "Jeera": { in:0, out:0, cost:0 }, "Farali": { in:0, out:0, cost:0 }, "Bajri": { in:0, out:0, cost:0 } };
+        let tIn = 0, tOut = 0, tTrans = 0, tCogs = 0;
+        let dailyP = {}; let dailyS = {}; let partyData = {}; 
+
+        db.forEach(e => {
+            let rowTotal = (e.qty * e.rate) + (e.type === 'PURCHASE' ? e.trans : 0);
+            if(!stock[e.item]) stock[e.item] = { in: 0, out: 0, cost: 0 };
+            let safeParty = e.party || "General";
+            if(!partyData[safeParty]) partyData[safeParty] = { pAmt:0, sAmt:0, sQty:0 };
+
+            if(e.type === 'PURCHASE') { 
+                stock[e.item].in += e.qty; stock[e.item].cost += (e.qty * e.rate); tOut += rowTotal; tTrans += e.trans; partyData[safeParty].pAmt += rowTotal;
+                if(!dailyP[e.date]) dailyP[e.date] = { Plain:0, Masala:0, Jeera:0, Farali:0, Bajri:0, Trans:0, Total:0 };
+                dailyP[e.date][e.item] += e.qty; dailyP[e.date].Trans += e.trans; dailyP[e.date].Total += rowTotal;
+            } else { 
+                stock[e.item].out += e.qty; tCogs += e.qty * (stock[e.item].in > 0 ? (stock[e.item].cost / stock[e.item].in) : 0); tIn += (e.qty * e.rate); 
+                partyData[safeParty].sAmt += (e.qty * e.rate); partyData[safeParty].sQty += e.qty;
+                if(!dailyS[e.date]) dailyS[e.date] = { Plain:0, Masala:0, Jeera:0, Farali:0, Bajri:0, Total:0 };
+                dailyS[e.date][e.item] += e.qty; dailyS[e.date].Total += (e.qty * e.rate);
+            }
+        });
+
+        const partyBody = document.getElementById('reportPartyBody');
+        partyBody.innerHTML = "";
+        Object.keys(partyData).sort().forEach(party => {
+            let sWStr = partyData[party].sQty < 1 ? (partyData[party].sQty * 1000) + "gm" : parseFloat(partyData[party].sQty.toFixed(2)) + "kg";
+            partyBody.innerHTML += `<tr><td><b>${party}</b></td><td style="color:var(--primary);">₹${partyData[party].pAmt.toFixed(0)}</td><td>${partyData[party].sQty === 0 ? '-' : sWStr}</td><td style="color:var(--secondary); font-weight:bold;">₹${partyData[party].sAmt.toFixed(0)}</td></tr>`;
+        });
+
+        const pTbody = document.getElementById('reportPurchaseBody');
+        pTbody.innerHTML = "";
+        Object.keys(dailyP).sort((a,b) => new Date(b) - new Date(a)).forEach(d => {
+            pTbody.innerHTML += `<tr><td><b>${d}</b></td><td>${formatW(dailyP[d].Plain)}</td><td>${formatW(dailyP[d].Masala)}</td><td>${formatW(dailyP[d].Jeera)}</td><td>${formatW(dailyP[d].Farali)}</td><td>${formatW(dailyP[d].Bajri)}</td><td>₹${dailyP[d].Trans}</td><td style="color:var(--primary); font-weight:bold;">₹${dailyP[d].Total.toFixed(0)}</td></tr>`;
+        });
+
+        const sTbody = document.getElementById('reportSalesBody');
+        sTbody.innerHTML = "";
+        Object.keys(dailyS).sort((a,b) => new Date(b) - new Date(a)).forEach(d => {
+            sTbody.innerHTML += `<tr><td><b>${d}</b></td><td>${formatW(dailyS[d].Plain)}</td><td>${formatW(dailyS[d].Masala)}</td><td>${formatW(dailyS[d].Jeera)}</td><td>${formatW(dailyS[d].Farali)}</td><td>${formatW(dailyS[d].Bajri)}</td><td style="color:var(--secondary); font-weight:bold;">₹${dailyS[d].Total.toFixed(0)}</td></tr>`;
+        });
+
+        let totalExtraExpense = 0;
+        let dailyExp = {}; 
+        const expBody = document.getElementById('expenseBody');
+        const dailyExpBody = document.getElementById('dailyExpenseBody');
+        expBody.innerHTML = ""; dailyExpBody.innerHTML = "";
+
+        expDB.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach(ex => {
+            totalExtraExpense += ex.amount;
+            expBody.innerHTML += `<tr><td>${ex.date}</td><td><b>${ex.category}</b></td><td>${ex.remark}</td><td style="color:var(--primary); font-weight:bold;">₹${ex.amount}</td><td><button class="delete-btn" onclick="deleteExpense(${ex.id})"><span class="material-icons" style="font-size:16px;">delete</span></button></td></tr>`;
+            if(!dailyExp[ex.date]) { dailyExp[ex.date] = { Fuel: 0, Toll: 0, Passenger: 0, Other: 0, Total: 0 }; }
+            if(ex.category.includes("Fuel")) dailyExp[ex.date].Fuel += ex.amount;
+            else if(ex.category.includes("Toll")) dailyExp[ex.date].Toll += ex.amount;
+            else if(ex.category.includes("Passenger")) dailyExp[ex.date].Passenger += ex.amount;
+            else dailyExp[ex.date].Other += ex.amount;
+            dailyExp[ex.date].Total += ex.amount;
+        });
+
+        for(let d in dailyExp) {
+            dailyExpBody.innerHTML += `<tr><td><b>${d}</b></td><td>₹${dailyExp[d].Fuel}</td><td>₹${dailyExp[d].Toll}</td><td>₹${dailyExp[d].Passenger}</td><td>₹${dailyExp[d].Other}</td><td style="color:var(--primary); font-weight:bold; font-size:14px;">₹${dailyExp[d].Total}</td></tr>`;
+        }
+
+        const invBody = document.getElementById('bodyStock'); 
+        invBody.innerHTML = "";
+        let sVal = 0;
+        for(let k in stock) {
+            let bal = stock[k].in - stock[k].out;
+            let val = bal * (stock[k].in > 0 ? (stock[k].cost / stock[k].in) : 0); 
+            sVal += val;
+            let balStr = bal > 0 && bal < 1 ? (bal * 1000) + "gm" : bal + "kg";
+            let alertHtml = bal < 5 ? `<span style="background:#ff7675; color:white; font-size:9px; padding:2px 4px; border-radius:4px; margin-left:6px; font-weight:bold;">⚠️ LOW</span>` : '';
+            invBody.innerHTML += `<tr><td><b>${pNames[k]}</b></td><td>${stock[k].in}kg</td><td>${stock[k].out}kg</td><td><b style="color:${bal<5?'red':'green'}">${balStr}</b> ${alertHtml}</td><td>₹${val.toFixed(0)}</td></tr>`;
+        }
+        
+        let totalOutflowFinal = tOut + totalExtraExpense;
+        let netProfitFinal = tIn - tCogs - tTrans - totalExtraExpense;
+
+        document.getElementById('stockValue').innerText = "₹" + sVal.toFixed(0);
+        document.getElementById('dispPurchases').innerText = "₹" + totalOutflowFinal.toFixed(0);
+        document.getElementById('dispSales').innerText = "₹" + tIn.toFixed(0);
+        document.getElementById('yrProfit').innerText = "₹" + netProfitFinal.toFixed(0);
+
+        filterData(); 
+    }
+</script>
+</body>
+</html>

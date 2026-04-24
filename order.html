@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khakhra Online Store</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap');
+        :root { --primary: #ff4757; --secondary: #2ed573; --dark: #1e272e; --light-bg: #f1f2f6; --shadow: 0 8px 25px rgba(0,0,0,0.08); }
+        body { font-family: 'Outfit', sans-serif; background-color: var(--light-bg); margin: 0; }
+        .header-wrapper { background: linear-gradient(135deg, #2f3542 0%, #1e272e 100%); padding: 30px 20px 80px; text-align: center; color: white; border-bottom-left-radius: 40px; border-bottom-right-radius: 40px; }
+        .header h1 { margin: 0; font-size: 26px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .container { max-width: 800px; margin: -50px auto 0; padding: 0 15px 50px; }
+        .glass-card { background: white; padding: 25px; border-radius: 20px; box-shadow: var(--shadow); }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .full-width { grid-column: span 2; }
+        input, select, textarea { width: 100%; padding: 12px; border: 2px solid #f1f2f6; border-radius: 12px; background: #f8f9fa; font-family: inherit; font-size: 15px; outline: none; box-sizing: border-box;}
+        input:focus, select:focus, textarea:focus { border-color: var(--secondary); background: white; }
+        textarea { resize: vertical; min-height: 80px; }
+        .btn-location { background: #3498db; color: white; border: none; padding: 12px; border-radius: 12px; cursor: pointer; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; margin-top:10px;}
+        .save-btn { grid-column: span 2; padding: 16px; border: none; border-radius: 12px; color: white; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px; width: 100%; background: var(--secondary); margin-top: 15px; transition: 0.3s;}
+        .save-btn:disabled { background: #95a5a6; cursor: not-allowed; }
+        .cart-builder { background: #f8f9fa; padding: 15px; border-radius: 15px; border: 2px dashed #dcdde1; }
+        .add-row { display: flex; gap: 10px; margin-bottom: 15px; }
+        .btn-add-cart { background: var(--dark); color: white; border: none; border-radius: 10px; padding: 0 20px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+        .cart-items-list { list-style: none; padding: 0; margin: 0; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; background: white; padding: 10px 15px; border-radius: 10px; margin-bottom: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .cart-item-del { color: var(--primary); cursor: pointer; font-weight: bold; background: none; border: none; font-size: 16px; }
+        .total-amount-box { background: var(--secondary); color: white; padding: 15px; border-radius: 15px; text-align: center; font-size: 22px; font-weight: 700; margin-top: 15px; }
+        .delivery-note { background: #fff3cd; color: #856404; padding: 12px 20px; border-radius: 12px; margin-bottom: 20px; font-weight: 600; display: flex; align-items: center; gap: 10px; border: 1px solid #ffeeba; }
+        
+        table { width: 100%; border-collapse: collapse; min-width: 500px; }
+        th { text-align: left; padding: 12px; color: #747d8c; border-bottom: 2px solid #f1f2f6; font-size: 13px; text-transform: uppercase;}
+        td { padding: 12px; border-bottom: 1px solid #f1f2f6; vertical-align: top; font-size: 14px;}
+        
+        @media (max-width: 768px) { .form-grid { grid-template-columns: 1fr; } .save-btn, .full-width { grid-column: span 1; } .add-row { flex-direction: column; } .btn-add-cart { padding: 12px; } }
+    </style>
+</head>
+<body>
+
+<div class="header-wrapper">
+    <h1 style="color:white"><span class="material-icons">storefront</span> Online Khakhra Store</h1>
+    <p style="color:white">Fresh, Crunchy & Delivered to you!</p>
+</div>
+
+<div class="container">
+    <div class="delivery-note">
+        <span class="material-icons">local_shipping</span>
+        Note: Delivery charge of Rs. 50 is applicable for orders within a 4km area.
+    </div>
+
+    <div class="glass-card">
+        <h2 style="margin-top:0; color: var(--dark);"><span class="material-icons" style="vertical-align: middle;">shopping_bag</span> Create Your Order</h2>
+        
+        <div class="form-grid">
+            <div class="full-width"><label>Full Name *</label><input type="text" id="cName" placeholder="Enter your name"></div>
+            <div><label>Mobile Number *</label><input type="tel" id="cPhone" placeholder="10-digit number"></div>
+            <div>
+                <label>Delivery Location *</label>
+                <input type="text" id="cAddress" placeholder="Society, Area, City">
+                <button id="btnLocation" class="btn-location" onclick="getLiveLocation()"><span class="material-icons">my_location</span> Use Live Location</button>
+            </div>
+
+            <div class="full-width">
+                <label>Select Items & Weight</label>
+                <div class="cart-builder">
+                    <div class="add-row">
+                        <select id="cartProduct" onchange="updateWeightOptions()">
+                            <option value="Plain">Methi Khakhra (₹260/kg)</option>
+                            <option value="Masala">Masala Khakhra (₹260/kg)</option>
+                            <option value="Jeera">Jeera Khakhra (₹260/kg)</option>
+                            <option value="Farali">Farali Khakhra (₹450/kg)</option>
+                            <option value="Bajri">Bajri Khakhra (₹450/kg)</option>
+                        </select>
+                        <select id="cartWeight"></select>
+                        <button class="btn-add-cart" onclick="addToCart()">+ ADD</button>
+                    </div>
+                    <ul id="cartItemsList" class="cart-items-list"></ul>
+                </div>
+                <div id="cartTotalBox" class="total-amount-box" style="display: none;">Total Amount: ₹<span id="cartTotalAmt">0</span></div>
+            </div>
+            
+            <div class="full-width"><label>Remarks / Special Instructions (Optional)</label><textarea id="cRemarks" placeholder="Deliver after 5 PM..."></textarea></div>
+            <button id="btnSubmitOrder" class="save-btn" onclick="placeCustomerOrder()"><span class="material-icons">check_circle</span> Confirm & Place Order</button>
+        </div>
+    </div>
+
+    <div class="glass-card" style="margin-top: 30px; border-top: 5px solid var(--primary);">
+        <h2 style="margin-top:0; color: var(--dark); display: flex; align-items: center; justify-content: space-between;">
+            <span style="display: flex; align-items: center; gap: 8px;"><span class="material-icons">receipt_long</span> Your Recent Orders</span>
+            <span id="cloudSyncing" style="font-size:12px; color:#747d8c; display:none;">🔄 Syncing...</span>
+        </h2>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Items Ordered</th>
+                        <th>Total Bill</th>
+                        <th>Order Status</th>
+                    </tr>
+                </thead>
+                <tbody id="customerOrdersBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw9yqF364w2Wtho74oER-5Wj_kEySrD1TuIQl8ti1U5OEXbMbDtGTKHr-MoWBxGk4Xlbg/exec";
+    let ordersDB = JSON.parse(localStorage.getItem('KhakhraPendingOrders')) || [];
+    const pNames = { "Plain": "Methi Khakhra", "Masala": "Masala Khakhra", "Jeera": "Jeera Khakhra", "Farali": "Farali Khakhra", "Bajri": "Bajri Khakhra" };
+    const pPrices = { "Plain": 260, "Masala": 260, "Jeera": 260, "Farali": 450, "Bajri": 450 }; 
+    let customerCart = [];
+    let currentMapLink = "";
+
+    window.onload = async () => {
+        updateWeightOptions();
+        let savedPhone = localStorage.getItem('KhakhraCustomerPhone');
+        if(savedPhone) {
+            document.getElementById('cPhone').value = savedPhone;
+        }
+        renderCustomerOrders();
+        
+        // Load live status from cloud
+        if(savedPhone) {
+            document.getElementById('cloudSyncing').style.display = "inline";
+            try {
+                let res = await fetch(SCRIPT_URL);
+                let data = await res.json();
+                ordersDB = data.orders || [];
+                localStorage.setItem('KhakhraPendingOrders', JSON.stringify(ordersDB));
+                renderCustomerOrders();
+            } catch(e) { console.log("Cloud sync failed", e); }
+            document.getElementById('cloudSyncing').style.display = "none";
+        }
+    };
+
+    function updateWeightOptions() {
+        const product = document.getElementById('cartProduct').value;
+        const weightSelect = document.getElementById('cartWeight');
+        weightSelect.innerHTML = "";
+        if (product === 'Farali' || product === 'Bajri') {
+            weightSelect.innerHTML += '<option value="0.2">200 gm Pack</option><option value="1">1 kg</option>';
+        } else {
+            weightSelect.innerHTML += '<option value="0.5">500 gm Pack</option><option value="1">1 kg</option><option value="1.5">1.5 kg</option><option value="2">2 kg</option><option value="5">5 kg</option>';
+        }
+    }
+
+    function getLiveLocation() {
+        const btn = document.getElementById('btnLocation');
+        btn.innerHTML = "⏳ Fetching...";
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    currentMapLink = `http://googleusercontent.com/maps.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
+                    btn.innerHTML = "<span class='material-icons'>check_circle</span> Location Saved!";
+                    btn.style.background = "var(--secondary)";
+                },
+                (err) => { alert("Location failed. Please type address."); btn.innerHTML = "Use Live Location"; }
+            );
+        }
+    }
+
+    function addToCart() {
+        const itemKey = document.getElementById('cartProduct').value;
+        const weightKg = parseFloat(document.getElementById('cartWeight').value);
+        const existing = customerCart.find(i => i.item === itemKey);
+        if(existing) existing.qty += weightKg;
+        else customerCart.push({ item: itemKey, qty: weightKg, rate: pPrices[itemKey] });
+        renderCart();
+    }
+
+    function removeFromCart(index) { customerCart.splice(index, 1); renderCart(); }
+
+    function renderCart() {
+        const list = document.getElementById('cartItemsList');
+        const totalBox = document.getElementById('cartTotalBox');
+        list.innerHTML = "";
+        let totalAmt = 0;
+        if(customerCart.length === 0) { totalBox.style.display = "none"; return; }
+
+        customerCart.forEach((item, index) => {
+            let itemTotal = item.qty * item.rate;
+            totalAmt += itemTotal;
+            let weightStr = item.qty < 1 ? (item.qty * 1000) + " gm" : item.qty + " kg";
+            list.innerHTML += `<li class="cart-item"><div><b>${pNames[item.item]}</b><br><small>${weightStr} x ₹${item.rate}/kg</small></div>
+            <div style="display:flex; gap:15px; align-items:center;"><b>₹${itemTotal}</b><button class="cart-item-del" onclick="removeFromCart(${index})">✖</button></div></li>`;
+        });
+        totalBox.style.display = "block";
+        document.getElementById('cartTotalAmt').innerText = totalAmt;
+    }
+
+    async function placeCustomerOrder() {
+        const name = document.getElementById('cName').value;
+        const phone = document.getElementById('cPhone').value;
+        const address = document.getElementById('cAddress').value;
+        if(!name || !phone || !address) return alert("Fill Name, Phone, and Address.");
+        if(customerCart.length === 0) return alert("Cart is empty.");
+
+        localStorage.setItem('KhakhraCustomerPhone', phone);
+
+        let newOrder = {
+            id: Date.now(), 
+            date: new Date().toISOString().split('T')[0], 
+            name, phone, address, 
+            mapLink: currentMapLink, 
+            remarks: document.getElementById('cRemarks').value || "-", 
+            items: customerCart,
+            status: 'Pending'
+        };
+
+        let btn = document.getElementById('btnSubmitOrder');
+        btn.disabled = true;
+        btn.innerHTML = "⏳ Sending Order to Server...";
+
+        // Send to Cloud
+        try {
+            await fetch(SCRIPT_URL, {
+                method: "POST",
+                body: JSON.stringify({ action: "ADD_ORDER", data: newOrder })
+            });
+            
+            ordersDB.push(newOrder);
+            localStorage.setItem('KhakhraPendingOrders', JSON.stringify(ordersDB));
+            
+            alert("Order placed successfully! We will contact you soon.");
+            location.reload(); 
+        } catch(e) {
+            alert("Internet Error! Could not connect to server. Please try again.");
+            btn.disabled = false;
+            btn.innerHTML = "<span class='material-icons'>check_circle</span> Confirm & Place Order";
+        }
+    }
+
+    function renderCustomerOrders() {
+        const tbody = document.getElementById('customerOrdersBody');
+        tbody.innerHTML = "";
+
+        let myPhone = localStorage.getItem('KhakhraCustomerPhone');
+        let myOrders = ordersDB.filter(order => order.phone === myPhone);
+
+        if(myOrders.length === 0 || !myPhone) {
+            tbody.innerHTML = "<tr><td colspan='4' style='text-align:center; padding:20px; color:#747d8c;'>You haven't placed any orders yet.</td></tr>";
+            return;
+        }
+        
+        myOrders.sort((a,b) => new Date(b.date) - new Date(a.date) || b.id - a.id).forEach(order => {
+            if(!order.status) order.status = 'Pending';
+            
+            let itemsHtml = "<ul style='margin:0; padding-left:15px; font-size:13px;'>";
+            let total = 0;
+            order.items.forEach(it => { 
+                let weightStr = it.qty < 1 ? (it.qty * 1000) + "gm" : it.qty + "kg";
+                itemsHtml += `<li>${pNames[it.item]} - ${weightStr}</li>`; 
+                total += (it.qty * it.rate); 
+            });
+            itemsHtml += "</ul>";
+            
+            let statusHtml = "";
+            if(order.status === 'Pending') {
+                statusHtml = `<span style="background:#fff3cd; color:#856404; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:bold;">⏳ Pending</span>`;
+            } else if(order.status === 'Completed') {
+                statusHtml = `<span style="background:#d4edda; color:#155724; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:bold;">✅ Completed</span>`;
+            } else {
+                statusHtml = `<span style="background:#f8d7da; color:#721c24; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:bold;">❌ Rejected</span>`;
+            }
+
+            tbody.innerHTML += `<tr>
+                <td><b>${order.date}</b></td>
+                <td>${itemsHtml}</td>
+                <td style="font-weight:bold; color:var(--secondary);">₹${total}</td>
+                <td>${statusHtml}</td>
+            </tr>`;
+        });
+    }
+</script>
+</body>
+</html>
