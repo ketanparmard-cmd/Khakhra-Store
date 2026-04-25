@@ -54,11 +54,19 @@
         <h2 style="margin-top:0; color: var(--dark);"><span class="material-icons" style="vertical-align: middle;">shopping_bag</span> Create Your Order</h2>
         
         <div class="form-grid">
-            <div class="full-width"><label>Full Name *</label><input type="text" id="cName" placeholder="Enter your name"></div>
-            <div><label>Mobile Number *</label><input type="tel" id="cPhone" placeholder="10-digit number"></div>
+            <div class="full-width">
+                <label>Full Name *</label>
+                <input type="text" id="cName" placeholder="Enter your full name">
+            </div>
+            
+            <div>
+                <label>Mobile Number *</label>
+                <input type="tel" id="cPhone" placeholder="10-digit number" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+            </div>
+            
             <div>
                 <label>Delivery Location *</label>
-                <input type="text" id="cAddress" placeholder="Society, Area, City">
+                <input type="text" id="cAddress" placeholder="House No., Society, Area, City">
                 <button id="btnLocation" class="btn-location" onclick="getLiveLocation()"><span class="material-icons">my_location</span> Use Live Location</button>
             </div>
 
@@ -82,13 +90,13 @@
             </div>
             
             <div class="full-width"><label>Remarks / Special Instructions (Optional)</label><textarea id="cRemarks" placeholder="Deliver after 5 PM..."></textarea></div>
-            <button id="btnSubmitOrder" class="save-btn" onclick="placeCustomerOrder()"><span class="material-icons">check_circle</span> Confirm & Place Order</button>
+            <button id="btnSubmitOrder" class="save-btn" onclick="placeCustomerOrder()"><span class="material-icons">whatsapp</span> Confirm & Send via WhatsApp</button>
         </div>
     </div>
 
-    <div class="glass-card" style="margin-top: 30px; border-top: 5px solid var(--primary);">
+    <div class="glass-card" style="margin-top: 30px; border-top: 5px solid var(--warning);">
         <h2 style="margin-top:0; color: var(--dark); display: flex; align-items: center; justify-content: space-between;">
-            <span style="display: flex; align-items: center; gap: 8px;"><span class="material-icons">receipt_long</span> Your Recent Orders</span>
+            <span style="display: flex; align-items: center; gap: 8px;"><span class="material-icons">local_shipping</span> Your Live Orders</span>
             <span id="cloudSyncing" style="font-size:12px; color:#747d8c; display:none;">🔄 Syncing...</span>
         </h2>
         <div style="overflow-x: auto;">
@@ -108,7 +116,12 @@
 </div>
 
 <script>
+    // તમારો સત્તાવાર ગૂગલ શીટ્સ યુઆરએલ 
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw9yqF364w2Wtho74oER-5Wj_kEySrD1TuIQl8ti1U5OEXbMbDtGTKHr-MoWBxGk4Xlbg/exec";
+    
+    // તમારો વોટ્સએપ નંબર (Country code 91 સાથે)
+    const WHATSAPP_NUMBER = "918460527374";
+
     let ordersDB = JSON.parse(localStorage.getItem('KhakhraPendingOrders')) || [];
     const pNames = { "Plain": "Methi Khakhra", "Masala": "Masala Khakhra", "Jeera": "Jeera Khakhra", "Farali": "Farali Khakhra", "Bajri": "Bajri Khakhra" };
     const pPrices = { "Plain": 260, "Masala": 260, "Jeera": 260, "Farali": 450, "Bajri": 450 }; 
@@ -123,7 +136,6 @@
         }
         renderCustomerOrders();
         
-        // Load live status from cloud
         if(savedPhone) {
             document.getElementById('cloudSyncing').style.display = "inline";
             try {
@@ -193,11 +205,21 @@
     }
 
     async function placeCustomerOrder() {
-        const name = document.getElementById('cName').value;
-        const phone = document.getElementById('cPhone').value;
-        const address = document.getElementById('cAddress').value;
-        if(!name || !phone || !address) return alert("Fill Name, Phone, and Address.");
-        if(customerCart.length === 0) return alert("Cart is empty.");
+        const name = document.getElementById('cName').value.trim();
+        const phone = document.getElementById('cPhone').value.trim();
+        const address = document.getElementById('cAddress').value.trim();
+        const remarks = document.getElementById('cRemarks').value.trim();
+        
+        if(!name) return alert("કૃપા કરીને તમારું પૂરું નામ લખો.");
+        if(phone.length !== 10) return alert("મોબાઈલ નંબર બરાબર 10 આંકડાનો જ હોવો જોઈએ!");
+        
+        let addressWords = address.split(/\s+/);
+        let hasComma = address.includes(',');
+        if (address.length < 15 || (addressWords.length < 3 && !hasComma)) {
+            return alert("કૃપા કરીને પૂરું સરનામું લખો! (દા.ત. ઘર નં., સોસાયટી, એરિયા)");
+        }
+
+        if(customerCart.length === 0) return alert("તમારું કાર્ટ ખાલી છે.");
 
         localStorage.setItem('KhakhraCustomerPhone', phone);
 
@@ -206,17 +228,17 @@
             date: new Date().toISOString().split('T')[0], 
             name, phone, address, 
             mapLink: currentMapLink, 
-            remarks: document.getElementById('cRemarks').value || "-", 
+            remarks: remarks || "-", 
             items: customerCart,
             status: 'Pending'
         };
 
         let btn = document.getElementById('btnSubmitOrder');
         btn.disabled = true;
-        btn.innerHTML = "⏳ Sending Order to Server...";
+        btn.innerHTML = "⏳ Processing...";
 
-        // Send to Cloud
         try {
+            // 1. Send data to Google Sheets (Admin Panel)
             await fetch(SCRIPT_URL, {
                 method: "POST",
                 body: JSON.stringify({ action: "ADD_ORDER", data: newOrder })
@@ -225,12 +247,41 @@
             ordersDB.push(newOrder);
             localStorage.setItem('KhakhraPendingOrders', JSON.stringify(ordersDB));
             
-            alert("Order placed successfully! We will contact you soon.");
-            location.reload(); 
+            // 2. Create WhatsApp Message Formatting
+            let waMsg = `*નવો ઓર્ડર!* 📦\n\n*નામ:* ${name}\n*મોબાઈલ:* ${phone}\n*સરનામું:* ${address}\n\n*ઓર્ડરની વિગત:* \n`;
+            let grandTotal = 0;
+            
+            customerCart.forEach(it => {
+                let wStr = it.qty < 1 ? (it.qty * 1000) + "gm" : it.qty + "kg";
+                let itemCost = it.qty * it.rate;
+                waMsg += `👉 ${pNames[it.item]} - ${wStr} (₹${itemCost})\n`;
+                grandTotal += itemCost;
+            });
+            
+            waMsg += `\n*કુલ બિલ:* ₹${grandTotal}`;
+            
+            if(remarks) {
+                waMsg += `\n*નોંધ:* ${remarks}`;
+            }
+            if(currentMapLink) {
+                waMsg += `\n*લોકેશન:* ${currentMapLink}`;
+            }
+
+            let waLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waMsg)}`;
+            
+            alert("ઓર્ડર લેવાઈ ગયો છે! 🥳\nહવે તમને કન્ફર્મેશન માટે WhatsApp પર મોકલવામાં આવશે.");
+            
+            // 3. Clear form and redirect to WhatsApp
+            document.getElementById('cRemarks').value = "";
+            customerCart = [];
+            
+            // Redirect to WhatsApp
+            window.location.href = waLink;
+            
         } catch(e) {
             alert("Internet Error! Could not connect to server. Please try again.");
             btn.disabled = false;
-            btn.innerHTML = "<span class='material-icons'>check_circle</span> Confirm & Place Order";
+            btn.innerHTML = "<span class='material-icons'>whatsapp</span> Confirm & Send via WhatsApp";
         }
     }
 
@@ -239,16 +290,14 @@
         tbody.innerHTML = "";
 
         let myPhone = localStorage.getItem('KhakhraCustomerPhone');
-        let myOrders = ordersDB.filter(order => order.phone === myPhone);
+        let myOrders = ordersDB.filter(order => order.phone === myPhone && order.status === 'Pending');
 
         if(myOrders.length === 0 || !myPhone) {
-            tbody.innerHTML = "<tr><td colspan='4' style='text-align:center; padding:20px; color:#747d8c;'>You haven't placed any orders yet.</td></tr>";
+            tbody.innerHTML = "<tr><td colspan='4' style='text-align:center; padding:20px; color:#747d8c;'>અત્યારે તમારો કોઈ ઓર્ડર બાકી નથી. (No active orders)</td></tr>";
             return;
         }
         
         myOrders.sort((a,b) => new Date(b.date) - new Date(a.date) || b.id - a.id).forEach(order => {
-            if(!order.status) order.status = 'Pending';
-            
             let itemsHtml = "<ul style='margin:0; padding-left:15px; font-size:13px;'>";
             let total = 0;
             order.items.forEach(it => { 
@@ -258,14 +307,7 @@
             });
             itemsHtml += "</ul>";
             
-            let statusHtml = "";
-            if(order.status === 'Pending') {
-                statusHtml = `<span style="background:#fff3cd; color:#856404; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:bold;">⏳ Pending</span>`;
-            } else if(order.status === 'Completed') {
-                statusHtml = `<span style="background:#d4edda; color:#155724; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:bold;">✅ Completed</span>`;
-            } else {
-                statusHtml = `<span style="background:#f8d7da; color:#721c24; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:bold;">❌ Rejected</span>`;
-            }
+            let statusHtml = `<span style="background:#fff3cd; color:#856404; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:bold;">⏳ Pending / બાકી</span>`;
 
             tbody.innerHTML += `<tr>
                 <td><b>${order.date}</b></td>
